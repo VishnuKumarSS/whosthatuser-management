@@ -65,9 +65,6 @@
 .users tbody tr.picked td {
   background: var(--tint);
 }
-.users .number {
-  font-variant-numeric: tabular-nums;
-}
 .who {
   display: flex;
   align-items: center;

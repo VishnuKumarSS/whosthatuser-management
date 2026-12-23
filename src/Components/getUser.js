@@ -130,7 +130,7 @@ export default function GetUser() {
                       </button>
                     </td>
                     <td className="wide">{user.usercity}</td>
-                    <td className="wide number">{user.userage}</td>
+                    <td className="wide">{user.userage}</td>
                     <td>{user.usertype}</td>
                   </tr>
                 ))}

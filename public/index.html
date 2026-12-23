@@ -31,7 +31,9 @@
     <title>WhosThatUser</title>
 
     <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet">
+    <!-- Loaded as a print style first, so a slow font server never holds back the page. -->
+    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet"></noscript>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

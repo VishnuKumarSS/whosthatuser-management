@@ -5,6 +5,7 @@
 .formPage .intro {
   margin: 6px 0 24px;
   color: var(--soft);
+  text-wrap: pretty;
 }
 .formPage form,
 .loginUser form {
