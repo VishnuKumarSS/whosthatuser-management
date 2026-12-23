@@ -23,6 +23,38 @@ Superuser have authority to manage all available registered users.
 - Custom user Registration and Signup page on par with google authentication
 - Form validation with custom error suggestions based on the backend response
 
+## Screenshots
+
+<p>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/home.png" width="49%" alt="WhosThatUser: the home page, with log in, register and Google sign-in"></a>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/log-in.png" width="49%" alt="WhosThatUser: the log in form, with email and password"></a>
+  <br>Home (left) and log in (right)
+</p>
+
+<p>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/users.png" width="49%" alt="WhosThatUser: the list of users, with a search box and the first user's details"></a>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/picked-user.png" width="49%" alt="WhosThatUser: a picked user's details, with the update and delete buttons"></a>
+  <br>Users (left) and a picked user (right)
+</p>
+
+<p>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/add-user.png" width="49%" alt="WhosThatUser: the form for a new account, with a preview beside it"></a>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/add-details.png" width="49%" alt="WhosThatUser: the form for username, city, age and type"></a>
+  <br>Add a user (left) and add the details (right)
+</p>
+
+<p>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/update-user.png" width="49%" alt="WhosThatUser: the form for changing a user's details"></a>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/delete-user.png" width="49%" alt="WhosThatUser: the question asked before a user is deleted"></a>
+  <br>Update a user (left) and delete a user (right)
+</p>
+
+<p>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/google-sign-in.png" width="49%" alt="WhosThatUser: the page for logging in with Google"></a>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/screens/not-found.png" width="49%" alt="WhosThatUser: the message shown when a page does not exist"></a>
+  <br>Google sign-in (left) and page not found (right)
+</p>
+
 ## 📚 What I've learned
 - Focused a lot on learning frontend technology React JS
 - Learnt to write unit test cases for best practices as a developer
