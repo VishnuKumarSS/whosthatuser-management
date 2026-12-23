@@ -69,7 +69,7 @@ from google.oauth2 import id_token
 
 ADMIN_TYPES = ('admin', 'superuser')
 PRIVATE_FIELDS = ('password', 'google_id')
-# The same client id as in src/Components/googleSignIn.js. It is public.
+# The same client id as in src/Components/googleSignIn.jsx. It is public.
 GOOGLE_CLIENT_ID = '830332678302-05c3q8bnjjbgmhh4drn86cv2l3e05dmu.apps.googleusercontent.com'
 
 

@@ -2,28 +2,29 @@
   "name": "react_project",
   "version": "0.1.0",
   "private": true,
-  "proxy": "http://127.0.0.1:5000/",
+  "type": "module",
   "dependencies": {
     "@leecheuk/react-google-login": "^5.4.1",
-    "@testing-library/jest-dom": "^5.16.4",
-    "@testing-library/react": "^13.3.0",
-    "@testing-library/user-event": "^13.5.0",
-    "axios": "^0.27.2",
-    "bootstrap": "^5.2.0",
-    "firebase": "^9.9.3",
+    "axios": "^1.23.0",
     "gapi-script": "^1.2.0",
     "react": "^18.2.0",
     "react-bootstrap": "^2.4.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.3.0",
-    "react-scripts": "^5.0.1",
-    "react-toastify": "^9.0.8",
-    "semantic-ui-css": "^2.4.1",
-    "semantic-ui-react": "^2.1.3",
+    "react-router-dom": "^7.18.8",
     "web-vitals": "^2.1.4"
   },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@vitejs/plugin-react": "^6.4.0",
+    "happy-dom": "^21.0.4",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
   "scripts": {
-    "start": "react-scripts start",
+    "start": "vite",
     "start-flask": "cd flask_project && venv/bin/python main.py",
     "start-flask-try": "cd flask_project && venv/bin/activate && python main.py",
     "start-flask-windows": "cd flask_project && venv\\Scripts\\activate && python main.py",
@@ -33,26 +34,7 @@
     "flask-createsuperuser-help": "cd flask_project && venv/bin/superuser.py --help",
     "flask-createsuperuser-help-try": "cd flask_project && venv/bin/activate && python superuser.py --help",
     "flask-createsuperuser-help-windows": "cd flask_project && venv\\Scripts\\activate && python superuser.py --help",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+    "build": "vite build",
+    "test": "vitest"
   }
 }

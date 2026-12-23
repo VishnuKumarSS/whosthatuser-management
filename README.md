@@ -71,6 +71,9 @@ Superuser have authority to manage all available registered users.
 **To create the documentation using Sphinx:**
 > Refer the [Sphinx documenation](https://www.sphinx-doc.org/en/master/tutorial/getting-started.html) to get started with.
 ```bash
+# Install the docs tools once, in an environment with Python 3.13 or newer
+$ pip install -r flask_project/requirements.txt -r flask_project/requirements-docs.txt
+
 # Build HTML page using the below command
 $ sphinx-build -b html -E flask_project/docs/source/ flask_project/docs/build/html
 
@@ -83,7 +86,7 @@ $ sphinx-build -b html -E flask_project/docs/source/ flask_project/docs/build/ht
 flask_project/docs/build/html/index.html
 ```
 ## ⚡ Main Technologies
-<code>Python</code> <code>Flask</code> <code>HTML</code> <code>CSS</code> <code>JavaScript</code> <code>ReactJS</code> <code>Firebase</code> <code>Postgresql</code> <code>Sphinx</code> <code>PyTest</code>
+<code>Python</code> <code>Flask</code> <code>HTML</code> <code>CSS</code> <code>JavaScript</code> <code>ReactJS</code> <code>Vite</code> <code>Firebase</code> <code>Postgresql</code> <code>Sphinx</code> <code>PyTest</code>
 
 ## ⚙️ Installation
 ```bash
