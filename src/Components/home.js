@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { Brand, Lettering } from "./brand";
+import { Brand } from "./brand";
 import GoogleSignOut from "./googleSignOut";
 import GoogleSignIn from "./googleSignIn";
 import Wall from "./wall";
@@ -32,7 +32,7 @@ export default function Home() {
       <main>
         <Brand />
         <div>
-          <h1 aria-label="Who's that user?"><Lettering>Who’s that user?</Lettering></h1>
+          <h1 aria-label="Who's that user?">Who’s that user?</h1>
           <p className="lead">Look anyone up, fix their details, or add someone new.</p>
           <nav>
             {loggedIn ? (

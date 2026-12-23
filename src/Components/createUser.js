@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import NavBar from "./navBar";
-import { Lettering } from "./brand";
 import { Person } from "./person";
 import { Field, reason } from "./field";
 import "../styling/createAndUpdateUser.css";
@@ -48,7 +47,7 @@ function CreateUser() {
       <NavBar />
       <div className="split formPage">
         <main>
-          <h1><Lettering>Add a user</Lettering></h1>
+          <h1>Add a user</h1>
           <p className="intro">Start with the account. Username, age and city come next.</p>
           {error && <p className="formError" role="alert">{error}</p>}
           <form noValidate onSubmit={handleFormSubmit}>

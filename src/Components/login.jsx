@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Brand, Lettering } from "./brand";
+import { Brand } from "./brand";
 import Wall from "./wall";
 import { Field, reason } from "./field";
 import "../styling/createAndUpdateUser.css";
@@ -28,7 +28,7 @@ function Login() {
       <main>
         <Brand />
         <div className="loginUser">
-          <h1><Lettering>Log in</Lettering></h1>
+          <h1>Log in</h1>
           <form onSubmit={loginUser}>
             {error && <p className="formError" role="alert">{error}</p>}
             <Field id="email" label="Email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />

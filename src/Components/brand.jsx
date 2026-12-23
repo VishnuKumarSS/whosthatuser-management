@@ -1,17 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-/**
- * Text set in Heming. The font is monospaced, so the W gets squeezed and a few
- * capitals leave a gap before a small letter. This evens both out.
- */
-export function Lettering({ children }) {
-  return children.split(/(W|[ACDL](?=[a-z]))/).map((part, i) => {
-    if (i % 2 === 0) return part;
-    return <span key={i} className={part === "W" ? "wideW" : "tight"}>{part}</span>;
-  });
-}
-
 /** The logo tile. The icon is "user-round-search" from Lucide (ISC licence). */
 function Tile() {
   return (
@@ -31,7 +20,7 @@ export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="WhosThatUser">
       <Tile />
-      <span className="name"><Lettering>WhosThatUser</Lettering></span>
+      <span className="name">WhosThatUser</span>
     </Link>
   );
 }

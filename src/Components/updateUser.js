@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import NavBar from "./navBar";
-import { Lettering } from "./brand";
 import Notice from "./notice";
 import { Person } from "./person";
 import { Field, hasSpecialCharacters, reason } from "./field";
@@ -94,13 +93,13 @@ function UpdateUser() {
         <main>
           {updated ? (
             <>
-              <h1><Lettering>{`${user.username.trim()} is updated`}</Lettering></h1>
+              <h1>{`${user.username.trim()} is updated`}</h1>
               <p className="intro">The new details are saved.</p>
               <div><Link className="button" to="/allusers">Back to users</Link></div>
             </>
           ) : (
             <>
-              <h1><Lettering>{`Update ${before.username || "user"}`}</Lettering></h1>
+              <h1>{`Update ${before.username || "user"}`}</h1>
               <p className="intro">Change what you need, then save.</p>
               {error && <p className="formError" role="alert">{error}</p>}
               <form noValidate onSubmit={handleFormSubmit}>

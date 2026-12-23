@@ -1,10 +1,3 @@
-@font-face {
-  font-family: "Heming";
-  src: url("../fonts/heming-variable.ttf") format("truetype");
-  font-weight: 300 700;
-  font-display: swap;
-}
-
 /* One hue, 290, at different strengths. Ink is for text, outlines and solid shadows. */
 :root {
   --ink: #1f1f23;
@@ -33,7 +26,7 @@ body {
   margin: 0;
   background: #fff;
   color: var(--ink);
-  font: 400 15px/1.5 "Geist", system-ui, sans-serif;
+  font: 400 15px/1.5 "Satoshi", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -48,23 +41,11 @@ dd {
 h1,
 h2,
 .name {
-  font-family: "Heming", "Geist", sans-serif;
-  font-weight: 550;
+  font-family: "Satoshi", sans-serif;
+  font-weight: 700;
   letter-spacing: -0.035em;
-  word-spacing: 0.06em;
-  line-height: 1.15;
+  line-height: 1.2;
 }
-.wideW {
-  display: inline-block;
-  margin-right: 0.205em;
-  font-weight: 430;
-  transform: scaleX(1.32);
-  transform-origin: 0 0;
-}
-.tight {
-  margin-right: -0.09em;
-}
-
 h1 {
   font-size: 30px;
   overflow-wrap: anywhere;
@@ -152,8 +133,9 @@ select {
   text-decoration: none;
 }
 .brand .name {
+  color: var(--name);
   font-size: 22px;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
   line-height: 1;
 }
 .tile {

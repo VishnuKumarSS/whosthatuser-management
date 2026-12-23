@@ -1,5 +1,4 @@
 import React from "react";
-import { Lettering } from "./brand";
 
 const SQUARES = 5;
 /** A question mark, for a user without a name yet. */
@@ -48,7 +47,7 @@ export function Person({ name, handle, facts, open, children }) {
   return (
     <aside className={open ? "person open" : "person"} aria-live="polite">
       <Face name={handle || name} size={96} />
-      <h2><Lettering>{name || handle || "New user"}</Lettering></h2>
+      <h2>{name || handle || "New user"}</h2>
       {name && handle && <p className="handle">{handle}</p>}
       <dl>
         {facts

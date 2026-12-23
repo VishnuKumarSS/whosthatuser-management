@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import NavBar from "./navBar";
-import { Lettering } from "./brand";
 import Notice from "./notice";
 import { Face, Pattern, Person } from "./person";
 import { reason } from "./field";
@@ -171,7 +170,7 @@ export default function GetUser() {
       </div>
 
       <dialog ref={dialog} className="confirm" aria-labelledby="confirm-title">
-        <h2 id="confirm-title"><Lettering>{`Delete ${picked?.username}?`}</Lettering></h2>
+        <h2 id="confirm-title">{`Delete ${picked?.username}?`}</h2>
         <p>Their account and details are removed. This can't be undone.</p>
         <div>
           <button type="button" className="button plain" onClick={() => dialog.current.close()}>Cancel</button>

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import NavBar from "./navBar";
-import { Lettering } from "./brand";
 import { Person } from "./person";
 import { Field, hasSpecialCharacters, reason } from "./field";
 import "../styling/createAndUpdateUser.css";
@@ -54,13 +53,13 @@ function AddUserData() {
         <main>
           {created ? (
             <>
-              <h1><Lettering>{`${username.trim()} is added`}</Lettering></h1>
+              <h1>{`${username.trim()} is added`}</h1>
               <p className="intro">The account and details are saved.</p>
               <div><Link className="button" to="/">Back to home</Link></div>
             </>
           ) : (
             <>
-              <h1><Lettering>Add the details</Lettering></h1>
+              <h1>Add the details</h1>
               <p className="intro">These show up in the list of users.</p>
               {error && <p className="formError" role="alert">{error}</p>}
               <form noValidate onSubmit={handleFormSubmit}>
