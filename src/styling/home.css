@@ -1,25 +1,110 @@
-.home {
-  background-color: #E9E9F0;
-  padding: 2rem;
-  border-radius: 1rem;
-  align-items: center;
-  justify-content: center;
-  width: 600px;
-  text-align: center;
+/* Home and login: words on the left, a wall of users on the right */
+.front {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.front > main {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 40px;
+  border-right: var(--outline);
+}
+.front > main > div {
+  margin: auto 0;
+  padding: 28px 0;
+}
+.front h1 {
+  color: var(--name);
+  font-size: clamp(48px, 6.2vw, 84px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+  overflow-wrap: normal;
+}
+.front .lead {
+  max-width: 34ch;
+  margin: 18px 0 28px;
+  text-wrap: balance;
+  color: var(--soft);
+  font-size: 17px;
+}
+.front nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.homeButton {
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  display: block;
-  margin: auto;
-  width: 70%;
+/* The faces sit in a grid of thin rules, with the hatch running down its edge. */
+.wall {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: max-content;
+  max-height: 100vh;
+  padding-left: 16px;
+  overflow: hidden;
+  background: var(--tint);
+}
+.wall::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 16px;
+  background: var(--hatching);
+}
+.wall .pattern {
+  width: 100%;
+  height: auto;
+  padding: 14%;
+  aspect-ratio: 1;
+  border: solid var(--rule);
+  border-width: 0 0 1px 1px;
+}
+.wall .pattern rect {
+  fill: none;
 }
 
-h1,
-h2 {
-  background-color: rgba(255, 255, 255, 1);
-  padding: 1.5rem;
-  border-radius: 2rem;
+.loginUser h1 {
+  margin-bottom: 24px;
+}
+.loginUser form {
+  width: min(380px, 100%);
+}
+.loginUser .formError {
+  margin-bottom: 0;
+}
+.loginUser .button {
+  justify-self: start;
+}
+
+@media (max-width: 820px) {
+  .front {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .front > main {
+    padding: 14px 16px 24px;
+    border-right: 0;
+    border-bottom: var(--outline);
+  }
+  .front > main > div {
+    padding: 44px 0 12px;
+  }
+  .front nav > *,
+  .front nav .button,
+  .loginUser .button {
+    width: 100%;
+  }
+  .wall {
+    grid-template-columns: repeat(6, 1fr);
+    padding: 16px 0 0;
+  }
+  .wall::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: 16px;
+  }
+  .wall .pattern {
+    border-width: 1px 0 0 1px;
+  }
 }

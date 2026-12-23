@@ -1,4 +1,12 @@
-# User Management Admin Dashboard ⤵️
+# WhosThatUser
+
+<a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/whosthatuser.png" alt="WhosThatUser: the list of users with the picked user's details beside it"></a>
+
+<p>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/whosthatuser-2.png" width="49%" alt="WhosThatUser: the Add a user form with a preview"></a>
+  <a href="https://github.com/VishnuKumarSS/whosthatuser-management"><img src="docs/images/whosthatuser-3.png" width="49%" alt="WhosThatUser: the Add the details form"></a>
+</p>
+
 User Management dashboard with Google signup/signin and Custom user registration with Session and Firebase authentication.
 
 LoggedIn Users can see the data in dashboard, But only the authenticated superuser and admin's will see the option to update, delete or manage the users data. Admins and Superuser can create new users within the dashboard.
@@ -48,7 +56,7 @@ flask_project/docs/build/html/index.html
 ## ⚙️ Installation
 ```bash
 # Clone the repository to your local machine.
-git clone https://github.com/VishnuKumarSS/User-Management-Admin-Dashboard.git
+git clone https://github.com/VishnuKumarSS/whosthatuser-management.git
 ```
 
 > Project is tested using **python version 3.11**

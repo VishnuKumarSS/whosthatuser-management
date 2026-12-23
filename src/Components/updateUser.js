@@ -1,413 +1,128 @@
-// this update user.js is a replica or duplicate of createuser.js...Just altered some of the things that are required for the update user.
 import React, { useState, useEffect } from "react";
-import { Form, Button } from "react-bootstrap";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import "../styling/createAndUpdateUser.css"; // here we have used the same styling in both create and update form page
+import { Link } from "react-router-dom";
+import NavBar from "./navBar";
+import { Lettering } from "./brand";
+import Notice from "./notice";
+import { Person } from "./person";
+import { Field, hasSpecialCharacters, reason } from "./field";
+import "../styling/createAndUpdateUser.css";
+
+/** The user picked on the list page. */
+const saved = (key) => localStorage.getItem(`LocalStorage${key}`) || "";
 
 function UpdateUser() {
-  let navigate = useNavigate();
-
-  const [users, setUsers] = useState(null);
-  const [userDataJSON, setUserDataJSON] = useState(null);
-  const [loggedIn, setLoggedIn] = useState(false);
-
-  const [userData, setUserData] = useState([]);
-
-  const [username, setUsername] = useState("");
-  const [userage, setUserage] = useState(null);
-  const [usercity, setUsercity] = useState("");
-  const [usertype, setUsertype] = useState("normal");
-  const [email, setEmail] = useState("");
-  const [fullname, setFullname] = useState("");
-  // const [ password, setPassword ] = useState("");
-
-  const [updateUsername, setUpdateUsername] = useState("");
-  const [updateEmail, setUpdateEmail] = useState("");
-  const [updated, setUpdated] = useState(false); // to show the user is updated message on the screen.
-
-  const [error, setError] = useState(null); // to show the error message
-  const [confirm, setConfirm] = useState(false);
-
-  const [validated, setValidated] = useState(false);
-  const [specialChar, setSpecialChar] = useState(null);
-  const [usernameAlreadyExist, setUsernameAlreadyExist] = useState(null);
-  const [emailAlreadyExist, setEmailAlreadyExist] = useState(null);
+  const [me, setMe] = useState(undefined); // undefined while loading, null when nobody is logged in
+  const [everyone, setEveryone] = useState([{}, {}]);
+  const [before] = useState({ username: saved("UserName"), email: saved("Email") });
+  const [user, setUser] = useState({
+    username: before.username,
+    userage: saved("UserAge"),
+    usercity: saved("UserCity"),
+    usertype: saved("UserType") || "normal",
+    email: before.email,
+    fullname: saved("FullName"),
+  });
+  const [problems, setProblems] = useState({});
+  const [updated, setUpdated] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     axios
       .get("/current_user")
-      .then((res) => {
-        setUsers(res.data[0]);
-        setUserDataJSON(res.data[1]);
-        // setUser(res.data[0]);
-        // setResponseData(res)
-        setLoggedIn(true);
-        console.log(res);
-      })
-      .catch((err) => {
-        console.log("error:", err);
-        // setResponseData(err.response.status)
-        setUserDataJSON(null);
-        setLoggedIn(false);
-        console.log("Currently no users logged in.");
-      });
+      .then((res) => setMe(res.data[1] || { usertype: "normal" }))
+      .catch(() => setMe(null));
     axios
       .get("/allusers")
-      .then((getData) => {
-        console.log("allusers : ", getData);
-        setUserData(getData.data); // if we give 0 instead of one we will get all the user details json as an object. 1 is to get all the usernames array from the backend.
-      })
-      .catch((err) => {
-        console.log(err);
-        console.log(err);
-        setError(err);
-      });
+      .then((res) => setEveryone(res.data))
+      .catch((err) => setError(reason(err)));
   }, []);
 
-  let special_chars = [
-    "!",
-    "@",
-    "#",
-    "$",
-    "%",
-    "^",
-    "&",
-    "*",
-    "(",
-    ")",
-    "+",
-    "=",
-    "-",
-    "[",
-    "]",
-    "'",
-    ";",
-    ",",
-    ".",
-    "/",
-    "{",
-    "}",
-    "|",
-    '"',
-    ":",
-    "<",
-    ">",
-    "?",
-    " ",
-  ];
-
-  const sendDataToAPI = () => {
-    // eventt.preventDefault()// to remove the warning error while submitting the form , and the error is "Form submission cancelled because the form is not connected"
-    axios
-      .put(`/${updateUsername}`, {
-        username,
-        userage,
-        usercity,
-        usertype,
-        email,
-        fullname,
-      })
-      .catch((error) => {
-        console.log(error);
-        console.log(error.message);
-        setError(error);
-      });
-
-    setUpdated(true);
-
-    console.log("USER Updated: ", {
-      name: username,
-      age: userage,
-      city: usercity,
-      type: usertype,
-      email: email,
-      fullname: fullname,
-      // "password": password
-    });
+  const change = (key) => (event) => {
+    const { value } = event.target;
+    setUser((old) => ({ ...old, [key]: key === "userage" ? value.slice(0, 3) : value }));
   };
 
-  useEffect(() => {
-    setUpdateUsername(localStorage.getItem("LocalStorageUserName")); // this is gonna be that particular username that we have selected to update. And this will be in the url endpoint in the backend
-    setUpdateEmail(localStorage.getItem("LocalStorageEmail"));
-
-    setUsername(localStorage.getItem("LocalStorageUserName")); // here we are getting that LocalStorageUserName that we set while setting the username in the getUser.js
-    setUserage(localStorage.getItem("LocalStorageUserAge"));
-    setUsercity(localStorage.getItem("LocalStorageUserCity"));
-    setUsertype(localStorage.getItem("LocalStorageUserType"));
-    setEmail(localStorage.getItem("LocalStorageEmail"));
-    setFullname(localStorage.getItem("LocalStorageFullName"));
-    // setPassword(localStorage.getItem('LocalStoragePassword'));
-  }, []);
-
-  // for toggling the popup message
-  const toggleButton = () => {
-    setConfirm(!confirm)
-  }
-
-  const handleFormSubmit = (event) => {
+  const handleFormSubmit = async (event) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    if (form.checkValidity() === false) {
-      event.preventDefault();
-      event.stopPropagation();
+    const [accounts, details] = everyone;
+    const next = { ...user, username: user.username.trim(), usercity: user.usercity.trim(), email: user.email.trim(), fullname: user.fullname.trim() };
+    const usedBy = (list, key) =>
+      next[key].toLowerCase() !== before[key].toLowerCase() &&
+      Object.values(list).some((other) => other[key]?.toLowerCase() === next[key].toLowerCase());
+    const found = {
+      fullname: !next.fullname && "Enter the full name.",
+      email: !event.currentTarget.email.validity.valid || !next.email ? "Enter a valid email." : usedBy(accounts, "email") && "This email already has an account.",
+      username: !next.username
+        ? "Enter a username."
+        : hasSpecialCharacters(next.username)
+          ? "Leave out spaces and special characters."
+          : usedBy(details, "username") && "This username is taken.",
+      userage: !next.userage && "Enter the age.",
+      usercity: !next.usercity && "Enter the city.",
+    };
+    setProblems(found);
+    if (Object.values(found).some(Boolean)) return;
+    try {
+      await axios.put(`/${before.username}`, next);
+      setUpdated(true);
+    } catch (err) {
+      setError(reason(err));
     }
-    setValidated(true)
   };
+
+  if (me === undefined) return <NavBar />;
+
+  if (!me || (me.usertype !== "admin" && me.usertype !== "superuser")) {
+    return (
+      <>
+        <NavBar />
+        <Notice
+          title={me ? "Only admins can update users" : "You’re not logged in"}
+          text={me ? "Ask an admin to make the change for you." : "Log in as an admin to update a user."}
+        >
+          <Link className="button" to={me ? "/allusers" : "/login"}>{me ? "Back to users" : "Log in"}</Link>
+        </Notice>
+      </>
+    );
+  }
 
   return (
     <>
-      {loggedIn ?
-        userDataJSON.usertype === 'admin' || userDataJSON.usertype === 'superuser'?
-          // ------------------------------------
-          <div className='updateUser'>
-            {
-        error
-        ?
-              <div onClick={()=>{
-                  return(
-                toggleButton,
-                navigate("/allusers")
-                )}}
-                className="overlay">
-                <div className='innerOverlay'>
-                  {error.response.status === 409
-          ?
-                    <h1>{error.response.data.message}.<br/>Try again with different name.</h1>
-                  :
-          error.response.status === 405
-          ?
-                    <h1>{error.response.data.message}.<br/>Try Again</h1>
-                  :
-                    <h1>Something Went Wrong.<br/>Try connecting with Backend.</h1>
-                  }
-                  <button onClick={toggleButton}
-                    style={{margin:"10px",width:"150px" ,backgroundColor: "#fff", borderRadius:"1rem", border: '3px solid #000', fontSize:'12px', color:'#3a3a3a'}}>
-                    Go Back
-                  </button>
+      <NavBar />
+      <div className="split formPage">
+        <main>
+          {updated ? (
+            <>
+              <h1><Lettering>{`${user.username.trim()} is updated`}</Lettering></h1>
+              <p className="intro">The new details are saved.</p>
+              <div><Link className="button" to="/allusers">Back to users</Link></div>
+            </>
+          ) : (
+            <>
+              <h1><Lettering>{`Update ${before.username || "user"}`}</Lettering></h1>
+              <p className="intro">Change what you need, then save.</p>
+              {error && <p className="formError" role="alert">{error}</p>}
+              <form noValidate onSubmit={handleFormSubmit}>
+                <Field id="fullname" label="Full name" maxLength="20" value={user.fullname} problem={problems.fullname} onChange={change("fullname")} />
+                <Field id="email" label="Email" type="email" maxLength="24" value={user.email} problem={problems.email} onChange={change("email")} />
+                <Field id="username" label="Username" maxLength="20" value={user.username} hint="No spaces or special characters." problem={problems.username} onChange={change("username")} />
+                <Field id="usercity" label="City" maxLength="20" value={user.usercity} problem={problems.usercity} onChange={change("usercity")} />
+                <Field id="userage" label="Age" type="number" min="0" value={user.userage} problem={problems.userage} onChange={change("userage")} />
+                <Field id="usertype" label="Type" value={user.usertype} onChange={change("usertype")}>
+                  <option value="normal">Normal</option>
+                  <option value="admin">Admin</option>
+                </Field>
+                <div className="full">
+                  <button className="button">Save changes</button>
                 </div>
-              </div>
-            :
-              <>
-                { 
-        updated
-        ?
-                  <div className='updated' style={{ textAlign: 'center', padding:"2rem" }}>
-                    <h1 style={{backgroundColor: "#c7ffe5", border:"3px solid #fff"}}>
-                      User UPDATED Successfully!
-                    </h1>
-                    <button onClick={(e)=>{
-                        return(
-                              e.preventDefault(),
-                              navigate("/allusers")
-                            )}}
-                      style={{
-                        fontSize: 16,
-                        backgroundColor: "#C6C9E6",
-                        borderRadius: 10,
-                        marginTop: 10,
-                        border: "2px solid #fff",
-                      }}
-                    >
-                      Go to Users Page
-                    </button>
-                  </div>
-                :
-                  <>
-                    <h1 style={{ textAlign: "center", marginBottom: "20px" }}>
-                      Update User{" "}
-                      <span style={{ color: "#C6C9E6", padding: 2 }}>
-                        Information
-                      </span>
-                    </h1>
-                    <Form noValidate validated={validated} onSubmit={handleFormSubmit}>
-                      <Form.Group className="mb-3" controlId="formBasicEmail" >
-                        <Form.Label style={{ marginLeft:5 }}>Email : </Form.Label>
-                        {/* <Form.Control name="username" maxLength="16" onChange={(e)=> setUsername(e.target.value.trim())} placeholder="Enter your name here" style={{borderRadius: 16 }} /> */}
-                        <Form.Control type="email" required value={email || ""} name="email" maxLength="24"
-                          onBlur={(eve)=> setEmail(eve.target.value.trim())}
-                          onChange={(e)=>{
-                            setEmail(e.target.value)
-                          }}
-                          placeholder="Enter your Email here" style={{borderRadius: 16 }} />
-
-                        {
-                          // specialChar ?
-                          // <Form.Control.Feedback type="valid" style={{ marginLeft:5, color:"#EF5350" }}>
-                          //   Enter valid Email without any spaces.
-                          // </Form.Control.Feedback>
-                          // :
-                          emailAlreadyExist ?
-                            <Form.Control.Feedback type="valid" style={{ marginLeft:5, color:"#EF5350" }}>
-                              Email Already Exist.
-                            </Form.Control.Feedback>
-                          :
-                            <Form.Control.Feedback type="invalid" style={{ marginLeft:5 }}>
-                              Please provide your Valid Email.
-                            </Form.Control.Feedback>
-                                                  }
-
-                        {/* remove className text-muted to change the color of the text. */}
-                      </Form.Group>
-
-                      <Form.Group className="mb-3" controlId="formBasicFullname">
-                        <Form.Label style={{ marginLeft:5 }}>Fullname : </Form.Label>
-                        <Form.Control required name="fullname" value={fullname || ""} maxLength="20" onBlur={(eve)=> setFullname(eve.target.value.trim())} onChange={(e)=> setFullname(e.target.value)}  placeholder="Enter your fullname here" style={{borderRadius: 16 }} />
-                        <Form.Control.Feedback type="invalid" style={{ marginLeft:5 }}>
-                          Please provide a valid fullname.
-                        </Form.Control.Feedback>
-                      </Form.Group>
-
-                      <Form.Group className="mb-3" controlId="formBasicUsername">
-                        <Form.Label style={{ marginLeft:5 }}>Username : </Form.Label>
-
-                        <Form.Control required value={username || ""} name="username" maxLength="20"
-                          onBlur={(eve)=> setUsername(eve.target.value.trim())}
-                          onChange={(e)=>{
-                            setUsername(e.target.value)
-                          }}
-                          placeholder="Enter your name here" style={{borderRadius: 16 }} />
-
-                        {
-                specialChar ?
-                          <Form.Control.Feedback type="valid" style={{ marginLeft:5, color:"#EF5350" }}>
-                            Enter without any special characters.
-                          </Form.Control.Feedback>
-                        :
-                usernameAlreadyExist ?
-                          <Form.Control.Feedback type="valid" style={{ marginLeft:5, color:"#EF5350" }}>
-                            Username Already Exist.
-                          </Form.Control.Feedback>
-                        :
-                          <Form.Control.Feedback type="invalid" style={{ marginLeft:5 }}>
-                            Please provide a valid User Name.
-                          </Form.Control.Feedback>
-                        }
-
-                        {/* remove className text-muted to change the color of the text. */}
-                        <Form.Text className="text-muted" style={{marginLeft:5, color:"#fff"}}>
-                          Type without any SPECIAL CHAR'S or SPACES.
-                        </Form.Text>
-                      </Form.Group>
-
-                      <Form.Group className="mb-3" controlId="formBasicUserage">
-                        <Form.Label style={{ marginLeft:5 }}>Age : </Form.Label>
-                        <Form.Control required type="number" value={userage || ""} name="userage"
-                          onChange={(e)=> {
-                            return(
-                setUserage(e.target.value.slice(0,3))
-                )
-                          }}
-                          placeholder="Enter your age here" style={{borderRadius: 16 }} />
-                        <Form.Control.Feedback type="invalid" style={{ marginLeft:5 }}>
-                          Please provide your Age.
-                        </Form.Control.Feedback>
-                      </Form.Group>
-
-                      <Form.Group className="mb-3" controlId="formBasicUsername">
-                        <Form.Label style={{ marginLeft:5 }}>City : </Form.Label>
-                        <Form.Control required name="usercity" value={usercity || ""} maxLength="20" onBlur={(eve)=> setUsercity(eve.target.value.trim())} onChange={(e)=> setUsercity(e.target.value)}  placeholder="Enter your city here" style={{borderRadius: 16 }} />
-                        <Form.Control.Feedback type="invalid" style={{ marginLeft:5 }}>
-                          Please provide a valid city.
-                        </Form.Control.Feedback>
-                      </Form.Group>
-
-                      <Form.Group className="mb-3">
-                        <Form.Label style={{ marginLeft:5 }}>Usertype: </Form.Label>
-                        <Form.Control as="select" value={usertype}
-                          onChange={(e)=> {
-                            console.log(e.target.value)
-                            setUsertype(e.target.value)}
-                    }
-                          style={{borderRadius: 16 }}>
-                          <option value="normal" >Normal</option>
-                          <option value="admin" >Admin</option>
-                        </Form.Control>
-                      </Form.Group>
-
-                      { (username && userage && usercity && usertype && email && fullname)
-                        // { (username && userage && usercity && !specialChar)
-
-                        ? 
-                <Button variant="primary" type="submit"
-                          onSubmit={(e)=>{e.preventDefault()}}
-                          onClick={(e)=>{
-                            // to check whether the special character is found or not
-                            let charCount = 0
-                            for (let i of special_chars){
-                              if (username.includes(i)){
-                                setSpecialChar(true)
-                                charCount = charCount + 1;
-                              }
-                            }
-                            if (charCount === 0 ){
-                              setSpecialChar(false)
-                            }
-
-                            // to check whether the username already exist or not
-                            let usernameCount = 0
-                            let emailCount = 0
-
-                            
-                    for ( let i in userData[0]){
-                              // we are skipping the current username to make it work properly.
-                              if (updateUsername === username){
-                                continue
-                              }
-                              if (updateEmail === email){
-                                continue
-                              }
-                              console.log(userData[1][i]['username'])
-                              console.log(userData[0][i]['email'])
-                              if (userData[1][i]['username'].toLowerCase() === username.toLowerCase()){
-                                setUsernameAlreadyExist(true)
-                                usernameCount += 1
-                              }
-                              if (userData[0][i]['email'].toLowerCase() === email){
-                                setEmailAlreadyExist(true)
-                                usernameCount += 1
-                              }
-                            }
-                            if ( usernameCount === 0 ){
-                              setUsernameAlreadyExist(false)
-                            }
-                            if ( emailCount === 0){
-                              setEmailAlreadyExist(false)
-                            }
-                          }}
-                          style={{
-                            color: "black",
-                            border: "2px solid #fff",
-                            backgroundColor: "#C6C9E6",
-                            marginLeft: 180,
-                            marginTop: 16,
-                            borderRadius: 16,
-                          }}
-                        >
-                          Submit
-                        </Button>
-                      :
-                        <Button type='submit' style={{color: "black", border: "2px solid #fff", marginLeft: 180 ,backgroundColor: "#F5F5F5", marginTop: 16, borderRadius:16}}>
-                          Submit
-                        </Button>
-                      
-              }
-
-                      {/* In the below line it should be " === flase "...shouldn't be like this " ! "... Because the default one is null  */}
-                      {specialChar===false && usernameAlreadyExist===false && emailAlreadyExist===false && sendDataToAPI()}
-
-                    </Form>
-                  </>
-                }
-              </>
-            }
-          </div>
-                  // ------------------------------------
-:
-          <h1>You are not allowed to view this page</h1>
-        :
-        <h1>No Users LOGGED IN. Cannot View This Page</h1>
-      }
+              </form>
+            </>
+          )}
+        </main>
+        <Person name={user.fullname.trim()} handle={user.username.trim()}
+          facts={[["Email", user.email.trim()], ["City", user.usercity.trim()], ["Age", user.userage], ["Type", user.usertype]]} />
+      </div>
     </>
   );
 }

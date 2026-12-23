@@ -1,169 +1,57 @@
-import { Link } from "react-router-dom";
-import { Button } from "react-bootstrap";
-import "../styling/home.css";
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
+import { Brand, Lettering } from "./brand";
 import GoogleSignOut from "./googleSignOut";
 import GoogleSignIn from "./googleSignIn";
+import Wall from "./wall";
+import "../styling/home.css";
 
 export default function Home() {
-  const [userDataJSON, setUserDataJSON] = useState(null);
-  const [ loggedIn, setLoggedIn ] = useState(false)
+  const [user, setUser] = useState(null);
+  const [loggedIn, setLoggedIn] = useState(false);
 
   const logoutUser = async () => {
     await axios.post("/logout");
-    setUserDataJSON(null);
+    setUser(null);
     setLoggedIn(false);
-    console.log('User Logged Out.')
   };
 
-
-  // useEffect(()=>{
-  // (async() => {
-  //   try{
-  //     const responseData = await axios.get("/current_user")
-  //     setUserDataJSON(responseData.data)
-  //     console.log(responseData)
-  //   }
-  //   catch(error){
-  //     console.log('Currently no users logged in...')
-  //     console.log(error)
-  //   }
-  // }
-  // )() // lambda function
-  // },[])
-
-  // or
   useEffect(() => {
     axios
       .get("/current_user")
       .then((res) => {
-        res.data[1]
-          ?
-        setUserDataJSON(res.data[1])
-          :
-        setUserDataJSON({'usertype': 'normal'}); // here setting all other users to "normal" usertype to avoid errors.
-
-        console.log('home',res);
-        setLoggedIn(true)
+        setUser(res.data[1] || { usertype: "normal" }); // users without details count as "normal"
+        setLoggedIn(true);
       })
-      .catch((err) => {
-        console.log("error:", err);
-        setLoggedIn(false)
-        // setResponseData(err.response.status)
-        console.log("Currently no users logged in.");
-      });
+      .catch(() => setLoggedIn(false));
   }, []);
 
   return (
-    <>
-      <div className="home">
-        <>
-          {/* <GoogleSignIn />
-          <GoogleSignOut /> */}
-          <h1 style={{marginBottom: 20}}>ADMIN DASHBOARD</h1>
+    <div className="front">
+      <main>
+        <Brand />
+        <div>
+          <h1 aria-label="Who's that user?"><Lettering>Who’s that user?</Lettering></h1>
+          <p className="lead">Look anyone up, fix their details, or add someone new.</p>
           <nav>
-            {loggedIn &&
+            {loggedIn ? (
               <>
-                <Link style={{ textDecoration: "none" }} to="/allusers">
-                  <Button
-                    className="homeButton"
-                    style={{
-                      marginBottom: 10,
-                      display: "flex",
-                      flexDirection: "column",
-                      borderRadius: 16,
-                      marginTop: 30,
-                      color: "#000",
-                      backgroundColor: "#E1E2EE",
-                      border: "3px solid #C6C9E6",
-                    }}
-                  >
-                    DASHBOARD
-                  </Button>
-                </Link>
+                <Link className="button" to="/allusers">See all users</Link>
+                {user.usertype !== "normal" && <Link className="button second" to="/adduser">Add a user</Link>}
+                <span onClick={logoutUser}><GoogleSignOut className="button second" /></span>
               </>
-            }
-            {(!loggedIn || (loggedIn && userDataJSON.usertype!=='normal')) &&
+            ) : (
               <>
-                <Link style={{ textDecoration: "none" }} to="/adduser">
-                  <Button
-                    className="homeButton"
-                    style={{
-                      marginBottom: 10,
-                      display: "flex",
-                      flexDirection: "column",
-                      borderRadius: 16,
-                      color: "#000",
-                      backgroundColor: "#E1E2EE",
-                      border: "3px solid #C6C9E6",
-                    }}
-                  >
-                    {loggedIn && (userDataJSON.usertype === 'admin' || userDataJSON.usertype === 'superuser' )?
-            "ADD USER"
-                      :
-            "REGISTER"
-          }
-                  </Button>
-                </Link>
-              </>
-            }
-            {!loggedIn &&
-              <Link style={{ textDecoration: "none" }} to="/login">
-                <Button
-                  className="homeButton"
-                  style={{
-                    marginBottom: 10,
-                    display: "flex",
-                    flexDirection: "column",
-                    borderRadius: 16,
-                    color: "#000",
-                    backgroundColor: "#E1E2EE",
-                    border: "3px solid #C6C9E6",
-                  }}
-                >
-                  LOGIN
-                </Button>
-              </Link>
-            }
-            {!loggedIn &&
-              // <Link style={{ textDecoration: "none" }} to="/googlepage">
-              //   <Button
-              //     className="homeButton"
-              //     style={{
-              //       marginBottom: 10,
-              //       display: "flex",
-              //       flexDirection: "column",
-              //       borderRadius: 16,
-              //       color: "#000",
-              //       backgroundColor: "#B2DFDB",
-              //       border: "3px solid #4DB6AC",
-              //     }}
-              //   >
-              //     Continue with GOOGLE?
-              //   </Button>
-              // </Link>
-              <div style={{marginTop: 20}}>
+                <Link className="button" to="/login">Log in</Link>
+                <Link className="button second" to="/adduser">Register</Link>
                 <GoogleSignIn />
-              </div>
-            
-        }
-            {loggedIn &&
-              <div onClick={logoutUser} style={{marginTop: 20}}>
-                {/* //   <Button
-            //     className="btn-sm"
-            //     onClick={logoutUser}
-            //     style={{ color:"#fff",fontSize:16, backgroundColor: "#E57373", borderRadius: 10, marginTop:10 , border: "2px solid #E57373" }}
-            //   >
-            //     LOGOUT
-            //   </Button > */}
-                <GoogleSignOut />
-
-              </div>
-            }
+              </>
+            )}
           </nav>
-        </>
-      </div>
-    </>
+        </div>
+      </main>
+      <Wall />
+    </div>
   );
 }

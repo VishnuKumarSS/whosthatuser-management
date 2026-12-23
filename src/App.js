@@ -30,23 +30,19 @@ function App() {
   return (
     <>
       <Router>
-        <div className="mainClass">
-          <div>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/adduser" element={<CreateUser />} />
-              <Route path="/adduserdata" element={<AddUserData />} />
-              <Route path="/allusers" element={<GetUser />} />
-              <Route path="/update" element={<UpdateUser />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="*" element={<NotFound />} />
-              <Route path="/googlepage" element={<GooglePage />} />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/adduser" element={<CreateUser />} />
+          <Route path="/adduserdata" element={<AddUserData />} />
+          <Route path="/allusers" element={<GetUser />} />
+          <Route path="/update" element={<UpdateUser />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="*" element={<NotFound />} />
+          <Route path="/googlepage" element={<GooglePage />} />
 
-              {/* <Route path="/google_signin" element={<GoogleSignIn />} />
-              <Route path="/google_signout" element={<GoogleSignOut />} /> */}
-            </Routes>
-          </div>
-        </div>
+          {/* <Route path="/google_signin" element={<GoogleSignIn />} />
+          <Route path="/google_signout" element={<GoogleSignOut />} /> */}
+        </Routes>
       </Router>
     </>
   );

@@ -1,14 +1,109 @@
-.createUser,
-.updateUser,
-.loginUser {
-  /* background-color: rgb(255, 220, 124); */
-  background-color: #e1e2ee; /* C6C9E6 */
-  border-radius: 1rem;
-  padding: 2rem;
-  margin-bottom: 50px;
-  width: 500px;
+.formPage main {
+  display: flex;
+  flex-direction: column;
 }
-/* 
-.formField {
-    background-color: rgb(255, 220, 124);
-} */
+.formPage .intro {
+  margin: 6px 0 24px;
+  color: var(--soft);
+}
+.formPage form,
+.loginUser form {
+  display: grid;
+  gap: 18px 20px;
+}
+.formPage form {
+  grid-template-columns: 1fr 1fr;
+  max-width: 620px;
+}
+.formPage form > .full {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.field label {
+  font-weight: 500;
+}
+.field input,
+.field select {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: var(--outline);
+  border-radius: 8px;
+  background: #fff;
+}
+.field select {
+  appearance: none;
+  padding-right: 40px;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231f1f23' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E")
+    right 16px center no-repeat;
+}
+.field input:focus-visible,
+.field select:focus-visible {
+  outline-offset: 1px;
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--problem);
+}
+.field small {
+  color: var(--soft);
+  font-size: 14px;
+}
+.field .problem {
+  color: var(--problem);
+}
+
+.formError {
+  max-width: 620px;
+  margin-bottom: 18px;
+  padding: 11px 14px;
+  border: var(--outline);
+  border-radius: 8px;
+  background: oklch(0.93 0.04 20);
+}
+
+@media (max-width: 820px) {
+  .formPage form {
+    grid-template-columns: 1fr;
+  }
+  /* The preview shrinks to a strip above the form: the facts are in the fields right below it. */
+  .formPage .person {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-content: center;
+    column-gap: 26px;
+    order: -1;
+    position: static;
+    height: auto;
+    min-height: 104px;
+    padding: 16px 16px 22px;
+    border-bottom: var(--outline);
+  }
+  .formPage .face {
+    grid-row: 1 / 3;
+  }
+  .formPage .face .pattern {
+    width: 64px;
+    height: 64px;
+  }
+  .formPage .person h2 {
+    align-self: center;
+    margin: 0;
+    font-size: 22px;
+  }
+  .formPage .person h2:last-of-type:not(:has(+ .handle)) {
+    grid-row: 1 / 3;
+  }
+  .formPage .person dl {
+    display: none;
+  }
+  .field input,
+  .field select {
+    font-size: 16px;
+  }
+}
