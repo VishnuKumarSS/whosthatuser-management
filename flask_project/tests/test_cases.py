@@ -1,7 +1,7 @@
 from .conftest import client
 from flask import request, json, session
 from flask_app.app import app
-from flask_app.models import Users, UserData
+from flask_app.models import Users, UserData, db
 
 def test_db_model(app):
     with app.app_context():
@@ -32,13 +32,18 @@ def test_db_model(app):
         return ([users, users_data])
     
 
-def test_allusers_200(client):
-    """It should return status code 200 when we have working database. we are just getting data from the db."""
+def test_allusers_401(client):
+    """It should return status code 401 when nobody is logged in."""
     response = client.get("/allusers")
-    # response.json[0]['0'] # for super user
+    assert response.status_code == 401
+
+def test_allusers_200(login_as):
+    """It should return every user to a logged in user, without passwords or google ids."""
+    response = login_as("normal").get("/allusers")
     res = json.loads(response.data.decode('utf-8')) # to convert all the encoded things (i.e) raw datas to proper json formatted data.
     assert type(res[0]) == dict
     assert response.status_code == 200
+    assert all(set(user) == {"email", "fullname"} for user in res[0].values())
 
 def test_allusers_type(client):
     """The content_type that it's returning should be in application/json"""
@@ -93,25 +98,24 @@ def test_google_signin_400(client):
     response = client.post("/google_signin")
     assert response.status_code == 400
 
-def test_google_signin_200(client):
-    """It should return status code 200 when the user already exist in db and firebase."""
+def test_google_signin_200(client, people, app, monkeypatch):
+    """It should log in the user Google names in the token, and never trust an id typed by the browser."""
+    with app.app_context():
+        Users.query.filter_by(id=people["normal"]).update({"google_id": "test-google-id"})
+        db.session.commit()
+    monkeypatch.setattr("flask_app.views.id_token.verify_oauth2_token",
+                        lambda *_: {"sub": "test-google-id", "email": "testnormal@example.com", "name": "x"})
 
-    response = client.post("/google_signin", json={
-        "googleId": "118283156761460173814",
-        "email": "starzcodetest1@gmail.com",
-        "name": "Starz Testing" 
-    })
+    response = client.post("/google_signin", json={"token": "signed by Google"})
     assert response.status_code == 200
+    assert response.json["id"] == people["normal"]
+    assert not {"password", "google_id"} & set(response.json)
 
 def test_google_signin_401(client):
-    """It should return status code 401 when we pass the wrong google id which is not found in the database and firebase."""
-
-    response = client.post("/google_signin", json={
-        "googleId": "wrong data",
-        "email": "starzcodetest1@gmail.com",
-        "name": "Starz Testing" 
-    })
-    assert response.status_code == 401
+    """It should return status code 401 when there is no token, or one that Google did not sign."""
+    for data in ({"googleId": "118", "email": "a@example.com", "name": "a"}, {"token": "made up"}):
+        assert client.post("/google_signin", json=data).status_code == 401
+    assert client.get("/current_user").status_code == 401
 
 def test_google_signin_type(client):
     """The content_type that it's returning should be in application/json"""
@@ -185,6 +189,19 @@ def test_add_user_data_401(client):
     })
     assert response.status_code == 401
 
+def test_add_user_data_normal(login_as, people, app):
+    """A normal user cannot make themselves an admin, or add details to someone else's email."""
+    with app.app_context():
+        UserData.query.filter_by(users_id=people["normal"]).delete()
+        db.session.commit()
+    client = login_as("normal")
+    details = {"username": "testadded", "userage": 20, "usercity": "Chennai", "usertype": "admin"}
+
+    assert client.post("/add_user_data", json={**details, "useremail": "testboss@example.com"}).status_code == 403
+    response = client.post("/add_user_data", json=details)
+    assert response.status_code == 200
+    assert response.json["usertype"] == "normal"
+
 def test_add_user_data_400(client):
     """It should return status code 400 when we pass wrong datatype inside params."""
 
@@ -239,17 +256,23 @@ def test_current_user_type(client):
     assert response.content_type == "application/json"
 
 
-def test_searchuser_get_200(client):
+def test_searchuser_get_401(client, people):
+    """It should return status code 401 when nobody is logged in."""
+    assert client.get("/testnormal").status_code == 401
+
+def test_searchuser_get_200(login_as):
     """It should return status code 200 when we pass the existing username to search the user."""
 
-    response = client.get("/vishnu")
+    response = login_as("normal").get("/testadmin")
     assert response.status_code == 200
+    assert not {"password", "google_id"} & set(response.json[0])
 
-def test_searchuser_get_404(client):
-    """It should return status code 400 when we pass the username that doesn't exist."""
+def test_searchuser_get_404(login_as):
+    """It should return status code 404 when we pass the username that doesn't exist, or SQL."""
 
-    response = client.get("/dummy_username") # this username not found in db
-    assert response.status_code == 404
+    client = login_as("normal")
+    assert client.get("/dummy_username").status_code == 404 # this username not found in db
+    assert client.get("/x' or '1'='1").status_code == 404
 
 def test_searchuser_get_type(client):
     """The content_type that it's returning should be in application/json"""
@@ -257,16 +280,23 @@ def test_searchuser_get_type(client):
     response = client.get("/username")
     assert response.content_type == "application/json"
 
-def test_searchuser_delete_200(client):
+def test_searchuser_delete_only_admins(client, login_as):
+    """Only an admin can delete, and only the superuser can delete a superuser."""
+    assert client.delete("/testnormal").status_code == 401
+    assert login_as("normal").delete("/testadmin").status_code == 403
+    assert login_as("admin").delete("/testboss").status_code == 403
+
+def test_searchuser_delete_200(login_as):
     """It should return status code 200 when we pass the existing username to delete the user."""
     
-    response = client.delete("/<username_to_delete>")
-    assert response.status_code == 200
+    client = login_as("admin")
+    assert client.delete("/testnormal").status_code == 200
+    assert client.get("/testnormal").status_code == 404
 
-def test_searchuser_delete_404(client):
+def test_searchuser_delete_404(login_as):
     """It should return status code 404 when we pass the username which doesn't exist in db to delete."""
     
-    response = client.delete("/dummy_username") # this username is not found in db
+    response = login_as("admin").delete("/dummy_username") # this username is not found in db
     assert response.status_code == 404
 
 def test_searchuser_delete_type(client):
@@ -275,27 +305,34 @@ def test_searchuser_delete_type(client):
     response = client.delete("/dummy_username")
     assert response.content_type == "application/json"
 
-def test_searchuser_put_200(client):
+def test_searchuser_put_only_admins(client, login_as):
+    """Only an admin can update, and nobody can be made a superuser."""
+    assert client.put("/testnormal", json={"usertype": "admin"}).status_code == 401
+    assert login_as("normal").put("/testnormal", json={"usertype": "admin"}).status_code == 403
+    assert login_as("admin").put("/testboss", json={"usercity": "x"}).status_code == 403
+    assert login_as("admin").put("/testnormal", json={"usertype": "superuser"}).status_code == 400
+
+def test_searchuser_put_200(login_as):
     """It should return status code 200 when we pass the username that is there in db, for updating the user data."""
 
-    # the username below should be in db
-    response = client.put("/superuserfullname", json = {
-        "usercity": "mnopqrst"
+    response = login_as("admin").put("/testnormal", json = {
+        "username": "testadded",
+        "usercity": "mnop'qrst"
     })
     assert response.status_code == 200
+    assert (response.json[1]["username"], response.json[1]["usercity"]) == ("testadded", "mnop'qrst")
 
-def test_searchuser_put_400(client):
+def test_searchuser_put_400(login_as):
     """It should return status code 400 when we don't pass any json data to update the userdata."""
 
-    # the username below should be in db
-    response = client.put("/superuserfullname")
+    response = login_as("admin").put("/testnormal")
     assert response.status_code == 400
 
-def test_searchuser_put_409(client):
+def test_searchuser_put_409(login_as):
     """It should return status code 409 when we pass the username which doesn't exist in db to update the user data."""
 
     # the username below should not be exist in db
-    response = client.put("/dummy_username", json = {
+    response = login_as("admin").put("/dummy_username", json = {
         "usercity": "mnopqrst"
     })
     assert response.status_code == 409

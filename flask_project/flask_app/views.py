@@ -15,7 +15,7 @@ This file can also be imported as a module and contains the following:
                 ReactGoogleSignin class inheriting from Resource class from the flask_restful module used to create a user with google authenticated data coming from react application on the frontend.\n
                 It will Create a user if not registered or Logs In the user if already registered by using the post method.\n
                 ``POST``: 
-                    Post method will get the user information like email, fullname, google_id from the frontend react application and stores the data on the database with the if the user data is not there in database, Otherwise it just logs in the user by creating session id called ``created_user_id``.
+                    Post method will get the Google token from the frontend react application, check it with Google, read the email, fullname and google_id from it and stores the data on the database with the if the user data is not there in database, Otherwise it just logs in the user by creating session id called ``created_user_id``.
         * ``AllUsers`` -
                 AllUsers class inheriting from Resource class of the flask_restful module used to get all the available users and users data from the tables ``users`` and ``user_data`` on the database.\n
                 ``GET``:
@@ -62,6 +62,62 @@ from .models import Users, UserData, db
 from flask import jsonify, make_response, request, session # this session will be stored on the server side if we have Server sided session enabled...server_session = Session(app)
 from .authentication import auth
 from .app import bcrypt
+from sqlalchemy import text
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token
+
+
+ADMIN_TYPES = ('admin', 'superuser')
+PRIVATE_FIELDS = ('password', 'google_id')
+# The same client id as in src/Components/googleSignIn.js. It is public.
+GOOGLE_CLIENT_ID = '830332678302-05c3q8bnjjbgmhh4drn86cv2l3e05dmu.apps.googleusercontent.com'
+
+
+def query(sql, **values):
+    """Runs one SQL statement. Values go in as ``:name`` parameters, never inside the SQL text.
+
+    :return: the result of the statement
+    """
+    return db.engine.execute(text(sql), values)
+
+
+def public(row):
+    """A database row as a dictionary, without the fields nobody else should see."""
+    return {key: value for key, value in row._asdict().items() if key not in PRIVATE_FIELDS}
+
+
+def current_user():
+    """The logged in user, or None."""
+    user_id = session.get("created_user_id")
+    return Users.query.filter_by(id=user_id).first() if user_id else None
+
+
+def is_admin(user):
+    """Whether this user may manage other users."""
+    return bool(user and user.user_data and user.user_data.usertype in ADMIN_TYPES)
+
+
+def require_login():
+    """Stops the request with 401 when nobody is logged in.
+
+    :return: the logged in user
+    """
+    user = current_user()
+    if not user:
+        abort(401, message='Log in first.')
+    return user
+
+
+def require_admin(usertype=None):
+    """Stops the request unless an admin is logged in. Only a superuser may manage a superuser.
+
+    :param usertype: the type of the user who is about to be changed
+    """
+    user = require_login()
+    if not is_admin(user):
+        abort(403, message='Only admins can do this.')
+    if usertype == 'superuser' and user.user_data.usertype != 'superuser':
+        abort(403, message='Only the superuser can do this.')
 
 
 create_user_req = reqparse.RequestParser()
@@ -108,7 +164,6 @@ create_user_field = {
     'id': fields.String,
     'email': fields.String,
     'fullname': fields.String,
-    'password': fields.String,
 }
 
 add_user_data_field = {
@@ -126,22 +181,29 @@ class ReactGoogleSignin(Resource):
     It will Create a user if not registered or Logs In the user if already registered by using the post method.
     """
     def post(self):
-        """The Post method of class ReactGoogleSignin will get the user information like email, fullname, google_id from the frontend react application and stores the data on the database with the if the user data is not there in database, Otherwise it just logs in the user by creating session id called ``created_user_id``.
+        """The Post method of class ReactGoogleSignin will get the Google token from the frontend react application, check it with Google, read the email, fullname and google_id from it and stores the data on the database with the if the user data is not there in database, Otherwise it just logs in the user by creating session id called ``created_user_id``.
         
         :return: the user is created or logged in or not
         :rtype: str
         """
-        # below we are getting the data's directly from the frontend. So inside the []  make sure to type the spelling appropriately to the frontend returned data.
-        email = request.json['email']
-        fullname = request.json['name']
-        google_id = request.json['googleId']
+        # Only the token is trusted, because Google signs it. Anyone could type an email or an id.
+        try:
+            google_account = id_token.verify_oauth2_token(
+                request.json['token'], google_requests.Request(), GOOGLE_CLIENT_ID)
+        except (KeyError, ValueError):
+            abort(401, message='Google could not confirm this account.')
+        email = google_account['email']
+        fullname = google_account.get('name') or email
+        google_id = google_account['sub']
         # or
         # we can do what we did in login class.
 
         # check_table = db.engine.execute('select * from google_user_data')
-        user = Users.query.filter_by(email = email, fullname = fullname, google_id = google_id).first()
+        user = Users.query.filter_by(google_id = google_id).first()
 
         if not user:
+            if Users.query.filter_by(email = email).first():
+                abort(409, message='Email already exist. Log in with your password.')
         # try:
             google_user = Users(
                 email=email, fullname=fullname, google_id=google_id)
@@ -152,15 +214,15 @@ class ReactGoogleSignin(Resource):
         # except:
         else:
             # logged_in_user = Users.query.filter_by(google_id=google_id).first()
-            logged_in_user = db.engine.execute(
-                f"select * from users where google_id='{google_id}'").first()
+            logged_in_user = query(
+                "select * from users where google_id=:google_id", google_id=google_id).first()
             if logged_in_user is None:
                 abort(401, message={"Unauthorized user...Not found."})
             else:
                 session['created_user_id'] = logged_in_user.id
             
             # The response should be ('ibfdfnd78fd78fdbhfbhd', 'email@gmail.com', 'jfhdkfdhkfdnhk', '37483ndhfd87fdn', None)
-            return logged_in_user._asdict(), 200
+            return public(logged_in_user), 200
             # return jsonify({'message': 'Google User updated...'})
 
 
@@ -175,15 +237,14 @@ class AllUsers(Resource):
         :return: list of users and users data with custom structure
         :rtype: [dict, dict]
         """
+        require_login()
         allusers = Users.query.all()
 
         users = {}
         for user in allusers:
             users[user.id] = {
                 'email': user.email,
-                'fullname': user.fullname,
-                'google_id': user.google_id if user.google_id != None else None,
-                'password': user.password if user.password != None else None
+                'fullname': user.fullname
                 # 'username' : user.user_data.username if user.user_data != None else None,
                 # 'userage' : user.user_data.userage if user.user_data != None else None,
                 # 'usercity' : user.user_data.usercity if user.user_data != None else None,
@@ -217,11 +278,12 @@ class SearchUser(Resource):
         :return: list of user and user data  
         :rtype: [dict, dict]
         """
+        require_login()
         try:
-            userdata = db.engine.execute(
-                f"select * from user_data where username='{username}'").first()._asdict()
-            user = db.engine.execute(
-                f"select * from users where id='{userdata['users_id']}'").first()._asdict()
+            userdata = public(query(
+                "select * from user_data where username=:username", username=username).first())
+            user = public(query(
+                "select * from users where id=:id", id=userdata['users_id']).first())
             # userdata = UserData.query.filter_by(username = username).first().__dict__
             # user = Users.query.filter_by(id = userdata['users_id']).first().__dict__
         except:
@@ -245,28 +307,31 @@ class SearchUser(Resource):
         #     db.session.commit()
         # return 'User is deleted'
         # or
+        require_admin()
         user_id = session.get("created_user_id")
-        user_delete = db.engine.execute(
-            f"select * from user_data where username='{username}'").first()
+        user_delete = query(
+            "select * from user_data where username=:username", username=username).first()
+        if user_delete:
+            require_admin(user_delete['usertype'])
         # user_delete = UserData.query.filter_by(username = username).first()
 
         if user_delete and user_delete['users_id']:
             if user_id != user_delete['users_id']:
                 # because the index 1 is the username field.
                 db.session.execute(
-                    f"DELETE from user_data where username='{user_delete['username']}'")
+                    text("DELETE from user_data where username=:username"), {'username': user_delete['username']})
                 # db.session.delete(user_delete)
                 if user_delete.users_id:
                     db.session.execute(
-                        f"DELETE from users where id='{user_delete.users_id}'")
+                        text("DELETE from users where id=:id"), {'id': user_delete.users_id})
                 db.session.commit()
             else:
                 abort(409, message="Can't delete yourself.")
 
         elif user_delete:  # to delete the users without havings users_id
             # because the index 1 is the username field.
-            db.engine.execute(
-                f"DELETE from user_data where username='{user_delete['username']}'")
+            query(
+                "DELETE from user_data where username=:username", username=user_delete['username'])
             # user = Users.query.filter_by(username = user_delete['username']).first().delete()
             # db.session.delete(user)
             return ({"message": "User without having the users_id is deleted successfully."}), 200
@@ -286,20 +351,25 @@ class SearchUser(Resource):
         :rtype: [dict, dict]
         """
 
+        require_admin()
         parsed_user = update_user_req.parse_args()
         try:
-            userdata = db.engine.execute(
-                f"select * from user_data where username='{username}'").first()
+            userdata = query(
+                "select * from user_data where username=:username", username=username).first()
             # userdata = UserData.query.filter_by(username = username).first()
             user = Users.query.filter_by(id=userdata.users_id).first()
         except:
             abort(
                 409, message='User is not there to update (or) No appropriate users found.')
         else:
-            user_exist = db.engine.execute(
-                f"select * from user_data where username='{parsed_user['username']}'").first()
-            email_exist = db.engine.execute(
-                f"select * from users where email='{parsed_user['email']}'").first()
+            require_admin(userdata['usertype'])
+            if parsed_user['usertype'] not in (None, 'normal', 'admin', userdata['usertype']):
+                abort(400, message='The type can be normal or admin.')
+
+            user_exist = query(
+                "select * from user_data where username=:username", username=parsed_user['username']).first()
+            email_exist = query(
+                "select * from users where email=:email", email=parsed_user['email']).first()
             # user_exist = UserData.query.filter_by(username = parsed_user['username']).first()
             # email_exist = Users.query.filter_by(email = parsed_user['email']).first()
             if userdata:
@@ -315,29 +385,20 @@ class SearchUser(Resource):
 
             if not user.google_id:  # We should not update google's data, so...
                 if parsed_user['email']:
-                    # db.engine.execute(f"""Update users SET
-                    # email='{parsed_user['email']}',
-                    # fullname='{parsed_user['fullname']}'
-                    # where id = '{user.id}'
-                    # """)
 
                     # user = Users.query.filter_by(id = user.id).first()
                     # user.email = parsed_user['email']
-                    db.engine.execute(
-                        f"Update users SET email='{parsed_user['email']}' WHERE id = '{user.id}'")
+                    query("Update users SET email=:email WHERE id=:id", email=parsed_user['email'], id=user.id)
 
                 if parsed_user['fullname']:
-                    db.engine.execute(
-                        f"Update users SET fullname='{parsed_user['fullname']}' WHERE id = '{user.id}'"
-                    )
+                    query("Update users SET fullname=:fullname WHERE id=:id", fullname=parsed_user['fullname'], id=user.id)
                     # user = Users.query.filter_by(id = user.id).first()
                     # user.fullname = parsed_user['fullname']
 
                 if parsed_user['password']:
                     hashed_password = bcrypt.generate_password_hash(
                         f"{parsed_user['password']}").decode('utf-8')
-                    db.engine.execute(
-                        f"Update users SET password='{hashed_password}' WHERE id = '{user.id}'")
+                    query("Update users SET password=:password WHERE id=:id", password=hashed_password, id=user.id)
                     # user = Users.query.filter_by(id = user.id).first()
                     # user.password = hashed_password
                 
@@ -348,41 +409,23 @@ class SearchUser(Resource):
             
             # user_data = UserData.query.filter_by(username = username).first()
             if parsed_user['username']:
-                # db.engine.execute(f"""Update user_data SET
-                # username='{parsed_user['username']}',
-                # userage='{parsed_user['userage']}',
-                # usercity='{parsed_user['usercity']}',
-                # usertype='{parsed_user['usertype']}',
-                # users_id = '{user.id}'
-                # WHERE username='{username}'
-                # """)
                 
-                db.engine.execute(
-                    f"Update user_data SET username='{parsed_user['username']}' WHERE username = '{username}'")
+                query("Update user_data SET username=:username WHERE id=:id", username=parsed_user['username'], id=userdata['id'])
                 # user_data.username = parsed_user['username']
             if parsed_user['userage']:
-                db.engine.execute(
-                    f"Update user_data SET userage='{parsed_user['userage']}' WHERE username = '{username}'")
+                query("Update user_data SET userage=:userage WHERE id=:id", userage=parsed_user['userage'], id=userdata['id'])
                 # user_data.userage = parsed_user['userage']
             if parsed_user['usercity']:
-                db.engine.execute(
-                    f"Update user_data SET usercity='{parsed_user['usercity']}' WHERE username = '{username}'")
+                query("Update user_data SET usercity=:usercity WHERE id=:id", usercity=parsed_user['usercity'], id=userdata['id'])
                 # user_data.usercity = parsed_user['usercity']
             if parsed_user['usertype']:
-                db.engine.execute(
-                    f"Update user_data SET usertype='{parsed_user['usertype']}' WHERE username = '{username}'")
+                query("Update user_data SET usertype=:usertype WHERE id=:id", usertype=parsed_user['usertype'], id=userdata['id'])
                 # user_data.usertype = parsed_user['usertype']
             
             # db.session.commit()
 
-            if not parsed_user['username']:
-                updated_data = db.engine.execute(f"select * from user_data where username='{username}'").first()._asdict()
-                # updated_data = UserData.query.filter_by(username = username).first().__dict__
-            elif parsed_user['username']:
-                updated_data = db.engine.execute(f"select * from user_data where username='{parsed_user['username']}'").first()._asdict()
-                # updated_data = UserData.query.filter_by(username = parsed_user['username']).first().__dict__
-            
-            updated_user = db.engine.execute(f"select * from users where id='{updated_data['users_id']}'").first()._asdict()
+            updated_data = public(query("select * from user_data where id=:id", id=userdata['id']).first())
+            updated_user = public(query("select * from users where id=:id", id=updated_data['users_id']).first())
             # updated_user = Users.query.filter_by(id = updated_data['users_id']).first().__dict__
                 
             # db.session.commit()
@@ -405,8 +448,8 @@ class CreateUser(Resource):
         """
         parsed_user = create_user_req.parse_args()
         # email_exist = Users.query.filter_by(email=parsed_user["email"]).first()
-        email_exist = db.engine.execute(
-            f"select * from users where email='{parsed_user['email']}'").first()
+        email_exist = query(
+            "select * from users where email=:email", email=parsed_user['email']).first()
 
         # if the email already exists, then
         if email_exist:
@@ -427,12 +470,16 @@ class CreateUser(Resource):
                 email=parsed_user['email'], fullname=parsed_user['fullname'], password=hashed_password)
             db.session.add(create_user)
             db.session.commit()
-            session['created_user_id'] = create_user.id
+            if is_admin(current_user()):
+                # An admin stays logged in. AddUserData adds the details to this new user.
+                session['new_user_id'] = create_user.id
+            else:
+                session['created_user_id'] = create_user.id
 
         if create_user:
             created_user = Users(email=parsed_user['email'])
-            created_user = db.engine.execute(
-                f"select * from users where email='{parsed_user['email']}'").first()
+            created_user = query(
+                "select * from users where email=:email", email=parsed_user['email']).first()
 
         return created_user
 
@@ -451,34 +498,46 @@ class AddUserData(Resource):
         """
         parsed_user = add_user_data_req.parse_args()
         
+        user = require_login()
+        by_admin = is_admin(user)
+        if not by_admin:
+            parsed_user['usertype'] = 'normal'  # only an admin can make someone an admin
+        elif parsed_user['usertype'] not in ('normal', 'admin'):
+            abort(400, message='The type can be normal or admin.')
+
         if parsed_user['useremail']:
-            # This will be sent from the Scripts to update user data
-            # Using that ID to update that user data
-            created_user_id = db.engine.execute(f"select * from users where email='{parsed_user['useremail']}'").first()[0]
+            # An admin can name the user by email
+            require_admin()
+            found = query("select * from users where email=:email", email=parsed_user['useremail']).first()
+            if not found:
+                abort(404, message='Email Not found.')
+            created_user_id = found['id']
         else:
-            user_exist = db.engine.execute(
-                f"select * from user_data where username='{parsed_user['username']}'").first()
-            # user_exist = UserData.query.filter_by(username = parsed_user['username']).first()
+            created_user_id = (by_admin and session.get('new_user_id')) or user.id
 
-            created_user_id = session.get("created_user_id")
-            user_id_exist = db.engine.execute(
-                f"select * from user_data where users_id='{created_user_id}'").first()
-            # user_id_exist = UserData.query.filter_by(users_id = created_user_id).first()
+        user_exist = query(
+            "select * from user_data where username=:username", username=parsed_user['username']).first()
+        # user_exist = UserData.query.filter_by(username = parsed_user['username']).first()
 
-            # if the username already exists, then
-            if user_exist:
-                abort(409, message='User already exist with the username.')
-            elif user_id_exist:
-                abort(409, message='User Data with current user id already exist. Cannot create it again. Try to update it.')
+        user_id_exist = query(
+            "select * from user_data where users_id=:id", id=created_user_id).first()
+        # user_id_exist = UserData.query.filter_by(users_id = created_user_id).first()
+
+        # if the username already exists, then
+        if user_exist:
+            abort(409, message='User already exist with the username.')
+        elif user_id_exist:
+            abort(409, message='User Data with current user id already exist. Cannot create it again. Try to update it.')
         
     
         create_user_data = UserData(username=parsed_user["username"], userage=parsed_user['userage'],
                                     usercity=parsed_user['usercity'], usertype=parsed_user['usertype'], users_id=created_user_id)
         db.session.add(create_user_data)
         db.session.commit()
+        session.pop('new_user_id', None)
 
-        created_user_data = db.engine.execute(
-            f"select * from user_data where username='{parsed_user['username']}'").first()
+        created_user_data = query(
+            "select * from user_data where username=:username", username=parsed_user['username']).first()
         # created_user_data = UserData(username = parsed_user['username'])
 
         return created_user_data
@@ -496,8 +555,8 @@ class Login(Resource):
         """
         # instead we can use request.json['field_name'] for individual fields.
         parsed_user = user_login_req.parse_args()
-        user = db.engine.execute(
-            f"select * from users where email='{parsed_user['email']}'").first()
+        user = query(
+            "select * from users where email=:email", email=parsed_user['email']).first()
         # user = Users.query.filter_by(email = parsed_user['email']).first()
         if user is None:
             abort(404, message='Email Not found or Unauthorized User')
@@ -516,13 +575,13 @@ class Login(Resource):
             except:
                 abort(409, message='problem with Google firebase authentication.')
         if user:
-            userdata = db.engine.execute(
-                f"select * from user_data where users_id='{user.id}'").first()
+            userdata = query(
+                "select * from user_data where users_id=:id", id=user.id).first()
             # userdata = UserData.query.filter_by(users_id = user.id).first()
             if userdata:
-                return ([user._asdict(), userdata._asdict()])
+                return ([public(user), public(userdata)])
             else:
-                return user._asdict()
+                return public(user)
 
 
 class Logout(Resource):
@@ -564,24 +623,24 @@ class CurrentUser(Resource):
         # user = Users.query.filter_by(id = user_id).first()
         # userdata = UserData.query.filter_by(id = user_id).first()
         
-        user = db.engine.execute(
-            f"select * from users where id='{user_id}'").first()
-        userdata = db.engine.execute(
-            f"select * from user_data where users_id='{user_id}'").first()
+        user = query(
+            "select * from users where id=:id", id=user_id).first()
+        userdata = query(
+            "select * from user_data where users_id=:id", id=user_id).first()
         
         if userdata and user:
-            return ([user._asdict(), userdata._asdict()])
+            return ([public(user), public(userdata)])
             # return jsonify({'error':"Unauthorized User or No Logged in users."})
             # return jsonify({'user_data': user.__dict__, 'userdata_data': userdata.__dict__})
             # return jsonify([user.__dict__, userdata.__dict__])
         elif user or userdata:
             if user:
-                return ([user._asdict()])
+                return ([public(user)])
                 # return jsonify({'error':"Unauthorized User or No Logged in users."})
                 # return jsonify({'user_data': user.__dict__})
                 # return jsonify([user.__dict__])
             if userdata:
-                return ([userdata._asdict()])
+                return ([public(userdata)])
                 # return jsonify({'error':"Unauthorized User or No Logged in users."})
                 # return jsonify({'userdata_data': userdata.__dict__})
                 # return jsonify([userdata.__dict__])

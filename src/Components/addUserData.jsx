@@ -8,6 +8,7 @@ import "../styling/createAndUpdateUser.css";
 
 function AddUserData() {
   const [details, setDetails] = useState({});
+  const [canPickAdmin, setCanPickAdmin] = useState(false);
   const [username, setUsername] = useState("");
   const [userage, setUserage] = useState("");
   const [usercity, setUsercity] = useState("");
@@ -17,6 +18,10 @@ function AddUserData() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    axios
+      .get("/current_user")
+      .then((res) => setCanPickAdmin(["admin", "superuser"].includes(res.data[1]?.usertype)))
+      .catch(() => {});
     axios
       .get("/allusers")
       .then((res) => setDetails(res.data[1])) // the details, keyed by id
@@ -71,7 +76,7 @@ function AddUserData() {
                   problem={problems.userage} onChange={(e) => setUserage(e.target.value.slice(0, 3))} />
                 <Field id="usertype" label="Type" value={usertype} onChange={(e) => setUsertype(e.target.value)}>
                   <option value="normal">Normal</option>
-                  <option value="admin">Admin</option>
+                  {canPickAdmin && <option value="admin">Admin</option>}
                 </Field>
                 <div className="full">
                   <button className="button">Save user</button>

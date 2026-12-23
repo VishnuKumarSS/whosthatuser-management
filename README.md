@@ -142,8 +142,8 @@ $ npm start
 
 **Create users data:**
 ```bash
-# Run and create data
-python scripts/create_users_and_data.py
+# Run and create data (it needs flask_project/.env, the database and redis)
+flask_project/venv/bin/python scripts/create_users_and_data.py
 ```
 
 Then you can use the below dummy credentials to login and try out the application.

@@ -20,7 +20,10 @@ function CreateUser() {
     axios
       .get("/allusers")
       .then((res) => setAccounts(res.data[0])) // the accounts, keyed by id
-      .catch((err) => setError(reason(err)));
+      .catch((err) => {
+        // Only logged in users can read the list. The server also refuses an email that is taken.
+        if (err.response?.status !== 401) setError(reason(err));
+      });
   }, []);
 
   const handleFormSubmit = async (event) => {

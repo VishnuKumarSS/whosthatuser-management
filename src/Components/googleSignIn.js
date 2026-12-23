@@ -11,17 +11,9 @@ function GoogleSignIn({ className = "button second" }) {
   let navigate = useNavigate();
 
   const handleOnSuccess = async (res) => {
-    console.log("Login Success! Current Google User Data : ", res)
     try{
-      let name= res.profileObj.name
-      let email= res.profileObj.email
-      let googleId= res.profileObj.googleId
-      await axios
-            .post("/google_signin", {
-        name,
-        email,
-        googleId
-      })
+      // The server checks this token with Google and reads the name and email from it.
+      await axios.post("/google_signin", { token: res.tokenId })
       // .then(()=>
       // navigate("/adduserdata")
       // )
@@ -51,7 +43,7 @@ function GoogleSignIn({ className = "button second" }) {
     }
       catch(error){
       console.log(error)
-      if (error.response.status === 401) {
+      if ([401, 409].includes(error.response?.status)) {
         alert(error.response.data.message);
       }
     };
